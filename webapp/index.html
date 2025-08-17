@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+  <title>Case Master — mini app</title>
+
+  <!-- Телеграм WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Твои стили (оставь как было), можно дописать классы из этого файла -->
+  <link rel="stylesheet" href="./style.css" />
+
+  <style>
+    /* НЕМНОГО базовых стилей на случай, если в style.css чего-то нет */
+    :root {
+      --bg:#0f1318; --panel:#141a22; --panel-2:#19212b; --panel-3:#0b0f14;
+      --text:#fff; --muted:#a9b6c5; --accent:#2ecc71; --warn:#ffb347; --danger:#ff6b6b; --line:#243140;
+    }
+    html,body{height:100%;}
+    body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Ubuntu,Helvetica,Arial,sans-serif;}
+    .wrap{max-width:740px;margin:0 auto;padding:16px 16px 32px;}
+    h1{margin:12px 0 16px;font-size:28px;display:flex;align-items:center;gap:10px}
+    .tabs{display:flex;gap:8px;background:var(--panel-3);padding:6px;border-radius:12px;position:sticky;top:0;z-index:5}
+    .tab{flex:1;text-align:center;padding:10px 8px;border-radius:10px;color:#b7c3d0;background:transparent;border:1px solid transparent;cursor:pointer}
+    .tab.active{background:var(--panel-2);border-color:var(--line);color:#fff}
+    .balance{margin-left:auto;font-weight:700;display:flex;align-items:center;gap:6px}
+    .star{filter:drop-shadow(0 0 2px #000)}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+    .mt16{margin-top:16px}
+    .btn{background:var(--accent);color:#001b08;border:none;border-radius:12px;padding:14px 18px;font-weight:700;cursor:pointer}
+    .btn[disabled]{opacity:.5;cursor:not-allowed}
+    .btn-ghost{background:transparent;border:1px solid var(--line);color:#fff;border-radius:10px;padding:8px 10px;cursor:pointer}
+    .row{display:flex;align-items:center;gap:10px}
+    .right{margin-left:auto}
+    .muted{color:var(--muted)}
+    .mini{font-size:13px;color:#9bb4c7}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    @media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+    .card{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:12px}
+    .card h3{margin:0 0 6px;font-size:16px}
+    .divider{height:1px;background:var(--line);margin:14px 0}
+    /* Рулетка */
+    .reelWrap{position:relative;background:var(--panel-2);border:1px solid var(--line);border-radius:16px;padding:10px;height:140px;overflow:hidden}
+    .pin{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:10px solid #13ff79aa;filter:drop-shadow(0 0 4px #00ff9d)}
+    .film{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;gap:12px;transform:translateX(0)}
+    .tile{flex:0 0 92px;height:92px;border-radius:14px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:44px;box-shadow:inset 0 0 30px #0004}
+    .tile .price{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:#0b1320;border:1px solid var(--line);color:#ffd685;border-radius:999px;padding:2px 8px;font-size:12px}
+    .result{margin-top:10px;padding:12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);min-height:22px}
+    /* Инвентарь */
+    .invItem{display:flex;align-items:center;gap:12px;border-bottom:1px dashed var(--line);padding:10px 0}
+    .invIcon{font-size:28px;width:36px;text-align:center}
+    .tag-nft{background:#6f3bff33;border:1px solid #7b61ff88;color:#cbbaff;font-size:11px;padding:2px 6px;border-radius:999px;margin-left:6px}
+    /* Лист «Вы можете выиграть…» */
+    .prizeList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    @media(min-width:560px){.prizeList{grid-template-columns:repeat(3,minmax(0,1fr));}}
+    .prizeCard{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:10px;align-items:center}
+    .prizeCard .em{font-size:28px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="row" style="gap:10px">
+      <h1 style="margin:8px 0 6px">Case Master <span>🎮</span></h1>
+      <div class="balance" id="balanceBox" title="Ваш баланс">🌟 <span id="balance">0</span></div>
+    </div>
+
+    <div class="tabs mt16">
+      <button class="tab active" data-tab="play">Играть</button>
+      <button class="tab" data-tab="earn">Заработать</button>
+      <button class="tab" data-tab="lottery">Лотерея</button>
+      <button class="tab" data-tab="profile">Профиль</button>
+    </div>
+
+    <!-- ====== TAB: PLAY ====== -->
+    <section class="tab-pane" id="tab-play">
+      <div class="panel mt16">
+        <div class="reelWrap">
+          <div class="pin"></div>
+          <div class="film" id="film"></div>
+        </div>
+
+        <div class="row mt16">
+          <label class="row mini"><input type="checkbox" id="demo" style="transform:scale(1.2);margin-right:6px"> Демо режим</label>
+          <button class="btn right" id="spinBtn">Крутить кейс — <span id="price">5</span> 🌟</button>
+        </div>
+
+        <div class="result mt16" id="resultBox"></div>
+      </div>
+
+      <div class="panel mt16">
+        <div class="row" style="margin-bottom:10px">
+          <div><b>Вы можете выиграть…</b></div>
+          <button class="btn-ghost right" id="refreshPrizes">Обновить</button>
+        </div>
+        <div id="prizeList" class="prizeList"></div>
+      </div>
+    </section>
+
+    <!-- ====== TAB: EARN ====== -->
+    <section class="tab-pane" id="tab-earn" style="display:none">
+      <div class="panel mt16">
+        <h3 style="margin:0 0 8px">Пригласи друзей — получи 🌟</h3>
+        <div class="mini">За каждого друга — +5 🌟</div>
+        <div class="row mt16">
+          <button class="btn" id="getRef">Моя реф‑ссылка</button>
+          <input id="refLink" class="right" style="flex:1;margin-left:10px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px;color:#fff" readonly>
+          <button class="btn-ghost" id="copyRef">Копировать</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <h3 style="margin:6px 0 10px">Задания</h3>
+        <div class="grid" id="tasksGrid">
+          <!-- Пример заданий -->
+          <div class="card">
+            <h3>Подпишись на канал</h3>
+            <div class="mini muted">+2 🌟</div>
+            <div class="row mt16">
+              <a class="btn-ghost" href="https://t.me" target="_blank" rel="noopener">Открыть</a>
+              <button class="btn right" data-task="sub_channel">Забрать</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Пригласи 5 друзей</h3>
+            <div class="mini muted">+5 🌟</div>
+            <div class="row mt16">
+              <button class="btn-ghost" id="shareRef">Поделиться ссылкой</button>
+              <button class="btn right" data-task="invite5">Забрать</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== TAB: LOTTERY ====== -->
+    <section class="tab-pane" id="tab-lottery" style="display:none">
+      <div class="panel mt16">
+        <h3 style="margin:0 0 10px">Лотерея (скоро)</h3>
+        <div class="mini">Здесь будут билеты и розыгрыши редких NFT 🎁</div>
+      </div>
+    </section>
+
+    <!-- ====== TAB: PROFILE ====== -->
+    <section class="tab-pane" id="tab-profile" style="display:none">
+      <div class="panel mt16">
+        <div class="row">
+          <div>
+            <div><b id="uid">user: —</b></div>
+            <div class="mini">Инвентарь, награды, NFT</div>
+          </div>
+          <button class="btn-ghost right" id="reloadInv">Обновить</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div id="invList">
+          <div class="mini">Пусто… Выиграй приз в разделе «Играть»</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ==== Telegram WebApp user ====
+    const tg = window.Telegram?.WebApp || null;
+    const tgUserId = tg?.initDataUnsafe?.user?.id || null; // может быть null из-за ngrok-баннера
+    if (tg) { try { tg.ready(); tg.expand(); } catch(_){} }
+
+    // ==== DOM ====
+    const $balance = document.getElementById('balance');
+    const $price = document.getElementById('price');
+    const $film = document.getElementById('film');
+    const $btn = document.getElementById('spinBtn');
+    const $demo = document.getElementById('demo');
+    const $result = document.getElementById('resultBox');
+    const $prizeList = document.getElementById('prizeList');
+    const $uid = document.getElementById('uid');
+    const $invList = document.getElementById('invList');
+
+    // tabs
+    document.querySelectorAll('.tab').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(x=>x.style.display='none');
+        b.classList.add('active');
+        document.getElementById('tab-'+b.dataset.tab).style.display='';
+        if (b.dataset.tab==='profile') renderInventory();
+      });
+    });
+
+    // ==== API helper ====
+    const userId = tgUserId || 'demo-user'; // ALLOW_DEMO=true на сервере
+    function API(p, q=''){ return `${location.origin.replace(/\/$/,'')}${p}${q}`; }
+    async function api(path, opts={}) {
+      const res = await fetch(API(path), {
+        method: opts.method || 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        body: opts.body ? JSON.stringify({ ...opts.body, userId }) : undefined
+      });
+      return res.json();
+    }
+
+    // ==== Призы ====
+    let PRIZES = [];
+    const TILE_W = 92 + 12; // ширина + gap
+    const STRIP_REPEAT = 20; // для длинной дорожки
+    let playing = false;
+    let price = 5;
+
+    function setBalance(v) { $balance.textContent = v; }
+    function showResult(html){ $result.innerHTML = html; }
+
+    function buildFilm() {
+      $film.innerHTML = '';
+      const strip = [];
+      for (let r=0; r<STRIP_REPEAT; r++){
+        for (let i=0;i<PRIZES.length;i++){
+          const p = PRIZES[i];
+          const tile = document.createElement('div');
+          tile.className = 'tile';
+          tile.innerHTML = `
+            <div>${p.emoji}</div>
+            <div class="price">⭐ ${p.value}</div>
+          `;
+          strip.push(tile);
+        }
+      }
+      strip.forEach(t=>$film.appendChild(t));
+      $film.style.transform = 'translateX(0px)';
+    }
+
+    function renderPrizeList() {
+      $prizeList.innerHTML = '';
+      PRIZES.forEach(p=>{
+        const card = document.createElement('div');
+        card.className='prizeCard';
+        card.innerHTML = `
+          <div class="em">${p.emoji}</div>
+          <div>
+            <div><b>${p.name}</b> ${p.type==='nft' ? '<span class="tag-nft">NFT</span>' : ''}</div>
+            <div class="mini">Шанс: ${p.chance}% &nbsp; • &nbsp; Награда: ⭐ ${p.value}</div>
+          </div>
+        `;
+        $prizeList.appendChild(card);
+      });
+    }
+
+    function spinToPrize(index, opts={}) {
+      const extraLaps = opts.extraLaps ?? 3;
+      const duration = opts.duration ?? 2600;
+
+      const visibleCenter = Math.floor($film.clientWidth / TILE_W / 2);
+      const tilesPerRound = PRIZES.length;
+      const totalTiles = tilesPerRound * STRIP_REPEAT;
+
+      // возьмём тайл где‑то в середине дорожки, чтобы было место крутиться
+      const baseIndex = tilesPerRound * Math.floor(STRIP_REPEAT/2);
+      // целевой индекс (чуть сместим, чтобы выбранный оказался под "пином")
+      const targetIndex = baseIndex + (extraLaps * tilesPerRound) + index - visibleCenter;
+
+      const distance = -targetIndex * TILE_W;
+      $film.style.transition = `transform ${duration}ms cubic-bezier(.15,.9,.15,1)`;
+      requestAnimationFrame(()=>{ $film.style.transform = `translateX(${distance}px)`; });
+
+      // "тикающий" звук (не обязательно)
+      playTick(duration);
+
+      setTimeout(()=>{
+        $film.style.transition = '';
+        showResult(`Ты выиграл: <b>${PRIZES[index].emoji} ${PRIZES[index].name}</b> ${PRIZES[index].type==='nft' ? '<span class="tag-nft">NFT</span>' : `(<b>⭐ ${PRIZES[index].value}</b>)`}`);
+        playing = false;
+      }, duration+50);
+    }
+
+    // простой "тик"
+    function playTick(totalMs){
+      try{
+        const ctx = new (window.AudioContext||window.webkitAudioContext)();
+        const start = performance.now();
+        const tick = ()=>{
+          const t = performance.now() - start;
+          if (t > totalMs) { ctx.close?.(); return; }
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type='square'; o.frequency.value=600;
+          g.gain.value=0.03;
+          o.connect(g).connect(ctx.destination);
+          o.start(); o.stop(ctx.currentTime+0.03);
+          setTimeout(tick, 70);
+        };
+        tick();
+      }catch(_){}
+    }
+
+    // ==== СЕРВЕРНЫЕ ВЗАИМОДЕЙСТВИЯ ====
+
+    async function bootstrap(){
+      try{
+        const info = await api('/api/user?userId='+encodeURIComponent(userId));
+        if (!info.ok) throw 0;
+        PRIZES = info.prizes || [];
+        price = info.price || 5;
+        setBalance(info.user.balance);
+        $price.textContent = price;
+
+        buildFilm();
+        renderPrizeList();
+        $uid.textContent = `user: ${info.user.id}`;
+      }catch(e){
+        // демо-резерв
+        PRIZES = [
+          { emoji:"🏆", name:"Трофей", value:100, chance:0.806 },
+          { emoji:"🌹", name:"Роза", value:25, chance:25 },
+          { emoji:"🎂", name:"Торт", value:50, chance:1.21 },
+          { emoji:"💍", name:"Кольцо", value:100, chance:0.806 },
+          { emoji:"🍾", name:"Шампанское", value:50, chance:1.21 },
+          { emoji:"🐱", name:"Кот", value:10, chance:10 },
+          { emoji:"📅", name:"День рождения", value:30, chance:3 },
+          { emoji:"🧸", name:"Мишка", value:15, chance:8 },
+          { emoji:"🎯", name:"Меткость", value:5, chance:50 },
+          { emoji:"🧿", name:"NFT: Lucky Charm", value:0, chance:0.05, type:"nft", rarity:"legendary", nftId:"lucky-charm-001" }
+        ];
+        setBalance(20); $price.textContent = '5';
+        buildFilm(); renderPrizeList();
+        $uid.textContent = `user: ${userId}`;
+      }
+    }
+
+    async function spin(){
+      if (playing) return;
+      playing = true;
+      showResult('Крутим…');
+      const demo = $demo.checked || !tgUserId;
+      try{
+        const r = await api('/api/spin', { method:'POST', body:{ demo }});
+        if(!r.ok){ showResult('<span class="muted">Ошибка: '+(r.error||'')+'</span>'); playing=false; return; }
+        setBalance(r.balance);
+        spinToPrize(r.index, { extraLaps:3, duration:2600 });
+      }catch(e){
+        showResult('<span class="muted">Сервер недоступен</span>');
+        playing = false;
+      }
+    }
+
+    async function renderInventory(){
+      $invList.innerHTML = '<div class="mini muted">Загрузка…</div>';
+      try{
+        const r = await api('/api/inventory?userId='+encodeURIComponent(userId));
+        if(!r.ok){ $invList.innerHTML = '<div class="mini">Ошибка загрузки</div>'; return; }
+        const items = r.items || [];
+        if (!items.length){ $invList.innerHTML = '<div class="mini">Пусто… Выиграй приз в разделе «Играть»</div>'; return; }
+
+        $invList.innerHTML = '';
+        for (const it of items){
+          const p = it.prize;
+          const row = document.createElement('div');
+          row.className = 'invItem';
+          row.innerHTML = `
+            <div class="invIcon">${p.emoji}</div>
+            <div class="invMeta" style="flex:1">
+              <div><b>${p.name}</b> ${p.type==='nft'?'<span class="tag-nft">NFT</span>':''}</div>
+              <div class="mini muted">${new Date(it.ts).toLocaleString()}</div>
+            </div>
+            <button class="btn-ghost" ${it.claimed?'disabled':''}>${it.claimed?'Забрано ✅':'Забрать'}</button>
+          `;
+          row.querySelector('button').onclick = async ()=>{
+            if (it.claimed) return;
+            const r2 = await api('/api/claim', { method:'POST', body:{ itemId: it.id }});
+            if (r2.ok) renderInventory();
+          };
+          $invList.appendChild(row);
+        }
+      }catch(_){
+        $invList.innerHTML = '<div class="mini">Сервер недоступен</div>';
+      }
+    }
+
+    // Реф‑ссылка
+    async function getRefLink(){
+      try{
+        const r = await api('/api/ref-link?userId='+encodeURIComponent(userId));
+        if (r.ok) {
+          document.getElementById('refLink').value = r.link;
+          return r.link;
+        }
+      }catch(_){}
+      return '';
+    }
+
+    // ==== EVENTS ====
+    document.getElementById('spinBtn').addEventListener('click', spin);
+    document.getElementById('reloadInv').addEventListener('click', renderInventory);
+    document.getElementById('refreshPrizes').addEventListener('click', ()=>{ buildFilm(); renderPrizeList(); });
+
+    document.getElementById('getRef').addEventListener('click', async ()=>{
+      const link = await getRefLink();
+      if (link) {
+        document.getElementById('refLink').value = link;
+        showToast('Ссылка готова ✓');
+      }
+    });
+    document.getElementById('copyRef').addEventListener('click', async ()=>{
+      const v = document.getElementById('refLink').value;
+      if (!v) return;
+      try{ await navigator.clipboard.writeText(v); showToast('Скопировано'); }catch(_){}
+    });
+    document.getElementById('shareRef').addEventListener('click', async ()=>{
+      const link = (document.getElementById('refLink').value || await getRefLink());
+      if (!link) return;
+      if (navigator.share) {
+        try{ await navigator.share({ title:'Case Master', text:'Присоединяйся и выигрывай 🎁', url:link }); }catch(_){}
+      } else {
+        try{ await navigator.clipboard.writeText(link); showToast('Ссылка скопирована'); }catch(_){}
+      }
+    });
+
+    function showToast(text){
+      if (tg?.showPopup) { tg.showPopup({ title:'', message:text, buttons:[{type:'close'}] }); return; }
+      // простенький fallback
+      $result.innerHTML = `<span class="mini">${text}</span>`;
+    }
+
+    // ==== GO ====
+    bootstrap();
+  </script>
+</body>
+</html>

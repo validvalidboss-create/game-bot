@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "name": "Joyful Case",
+      "cost": 25,
+      "items": [
+        { "emoji": "🏆", "name": "Трофей", "value": 100, "chance": 0.806 },
+        { "emoji": "🌹", "name": "Роза", "value": 25, "chance": 25 },
+        { "emoji": "🎂", "name": "Торт", "value": 50, "chance": 1.21 },
+        { "emoji": "💍", "name": "Кольцо", "value": 100, "chance": 0.806 },
+        { "emoji": "🍾", "name": "Шампанское", "value": 50, "chance": 1.21 },
+        { "emoji": "🐱", "name": "Кот", "value": 10, "chance": 10 },
+        { "emoji": "🎉", "name": "День рождения", "value": 30, "chance": 3 },
+        { "emoji": "🧸", "name": "Мишка", "value": 15, "chance": 8 },
+        { "emoji": "🎯", "name": "Меткость", "value": 5, "chance": 50 }
+      ]
+    },
+    {
+      "name": "Snoop Case",
+      "cost": 899,
+      "items": [
+        { "emoji": "💎", "name": "Алмаз", "value": 1000, "chance": 1 },
+        { "emoji": "🎧", "name": "Наушники", "value": 500, "chance": 3 },
+        { "emoji": "🎤", "name": "Микрофон", "value": 300, "chance": 5 },
+        { "emoji": "💽", "name": "Винил", "value": 150, "chance": 10 },
+        { "emoji": "🎵", "name": "Нота", "value": 50, "chance": 20 },
+        { "emoji": "🌿", "name": "Листок", "value": 25, "chance": 61 }
+      ]
+    },
+    {
+      "name": "Locket Case",
+      "cost": 199,
+      "items": [
+        { "emoji": "💖", "name": "Сердце", "value": 500, "chance": 1 },
+        { "emoji": "💎", "name": "Кулон", "value": 300, "chance": 5 },
+        { "emoji": "📿", "name": "Ожерелье", "value": 200, "chance": 10 },
+        { "emoji": "💌", "name": "Письмо", "value": 50, "chance": 20 },
+        { "emoji": "🌸", "name": "Цветок", "value": 25, "chance": 64 }
+      ]
+    },
+    {
+      "name": "Shard Case",
+      "cost": 499,
+      "items": [
+        { "emoji": "🔮", "name": "Магический шар", "value": 1000, "chance": 0.5 },
+        { "emoji": "💎", "name": "Осколок", "value": 500, "chance": 2 },
+        { "emoji": "🪞", "name": "Зеркало", "value": 300, "chance": 5 },
+        { "emoji": "🗡️", "name": "Кинжал", "value": 200, "chance": 10 },
+        { "emoji": "💠", "name": "Кристалл", "value": 50, "chance": 20 },
+        { "emoji": "🪨", "name": "Камень", "value": 25, "chance": 62.5 }
+      ]
+    }
+  ]
+}
